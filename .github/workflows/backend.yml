@@ -1,0 +1,25 @@
+name: Test server
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg libsndfile1
+      # i test simulano Demucs e Basic Pitch: servono solo le dipendenze leggere
+      - run: pip install "numpy<2" scipy librosa soundfile pretty_midi fastapi uvicorn python-multipart httpx
+      - run: python tests/test_tab.py
+      - run: python tests/test_api.py
+      - run: python tests/test_effects.py

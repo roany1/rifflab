@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Permette http in chiaro: il server di solito gira sul PC di casa (es. http://192.168.1.20:8000).
+     Se lo esponi su internet usa HTTPS (reverse proxy) e togli cleartextTrafficPermitted. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

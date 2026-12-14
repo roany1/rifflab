@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; background: #fff; font-family: sans-serif; }
+  #msg { padding: 16px; color: #555; font-size: 14px; }
+  #msg.err { color: #b00020; }
+  #score { padding: 4px; }
+</style>
+<!-- alphaTab 1.9.0 (MPL-2.0) incluso nell'app: funziona anche offline -->
+<script src="alphatab/alphaTab.min.js"></script>
+</head>
+<body>
+<div id="msg">Carico lo spartito…</div>
+<div id="score"></div>
+<script>
+  var api = null;
+  function show(text, isErr) {
+    var m = document.getElementById('msg');
+    m.textContent = text || '';
+    m.className = isErr ? 'err' : '';
+    m.style.display = text ? 'block' : 'none';
+  }
+  function init() {
+    if (api) return api;
+    api = new alphaTab.AlphaTabApi(document.getElementById('score'), {
+      core: {
+        fontDirectory: 'alphatab/font/',
+        useWorkers: false,            // i worker non partono da file:// nella WebView
+        enableLazyLoading: true
+      },
+      display: { scale: Math.min(1.0, window.innerWidth / 900 + 0.35) },
+      player: { enablePlayer: false }
+    });
+    api.error.on(function (e) {
+      show('Impossibile disegnare lo spartito: ' + (e && e.message ? e.message : e) +
+           '. Usa la vista TAB testuale.', true);
+    });
+    api.renderFinished.on(function () { show(''); });
+    return api;
+  }
+  // chiamata da Kotlin: render("<alphaTex>")
+  function render(tex) {
+    try {
+      show('Disegno lo spartito…');
+      init().tex(tex);
+    } catch (e) {
+      show('Errore: ' + e.message, true);
+    }
+  }
+</script>
+</body>
+</html>
