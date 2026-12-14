@@ -1,4 +1,5 @@
 name: APK Android
+# Compila RiffLab.apk e lo pubblica nella Release "latest".
 
 on:
   push:
