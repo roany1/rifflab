@@ -19,6 +19,11 @@ App Android che, partendo da un MP3 (o da un link), **separa gli strumenti**, **
 La separazione gira sul server perché Demucs su telefono sarebbe lentissimo e consumerebbe la batteria;
 mixer, loop ed export girano sul telefono.
 
+## Scarica l'APK
+
+Ogni commit su `main` compila l'app con GitHub Actions e pubblica `RiffLab.apk` nella
+[Release "latest"](../../releases/tag/latest). Sul telefono: scarica, apri, consenti "Installa app sconosciute".
+
 ## 1. Avvia il server
 
 **Docker (consigliato, qualsiasi sistema)**
@@ -53,7 +58,8 @@ Variabili utili: `RIFFLAB_DEVICE=cuda|cpu`, `RIFFLAB_SHIFTS=2` (qualità miglior
 Apri `android/` con Android Studio (Ladybug o più recente, JDK 17) → *Run*. Al primo avvio tocca l'ingranaggio
 e inserisci l'indirizzo del server, es. `http://192.168.1.20:8000` → *Prova*.
 
-Da riga di comando: `cd android && ./gradlew assembleDebug` (APK in `app/build/outputs/apk/debug/`).
+Da riga di comando: `cd android && ./gradlew assembleDebug` (APK in `app/build/outputs/apk/debug/`),
+oppure lascia fare a GitHub Actions (vedi sopra).
 
 ## 3. Come si usa
 
