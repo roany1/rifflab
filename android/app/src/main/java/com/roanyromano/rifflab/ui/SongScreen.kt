@@ -126,9 +126,9 @@ private fun MixerTab(vm: AppViewModel) {
         }
         if (j.guitar_split) item {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                SegmentedButton(selected = vm.guitarMode == GuitarMode.ALL, onClick = { vm.setGuitarMode(GuitarMode.ALL) },
+                SegmentedButton(selected = vm.guitarMode == GuitarMode.ALL, onClick = { vm.chooseGuitarMode(GuitarMode.ALL) },
                     shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("Chitarre insieme") }
-                SegmentedButton(selected = vm.guitarMode == GuitarMode.SPLIT, onClick = { vm.setGuitarMode(GuitarMode.SPLIT) },
+                SegmentedButton(selected = vm.guitarMode == GuitarMode.SPLIT, onClick = { vm.chooseGuitarMode(GuitarMode.SPLIT) },
                     shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text("SX · Centro · DX") }
             }
         }

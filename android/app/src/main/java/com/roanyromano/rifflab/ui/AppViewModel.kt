@@ -108,12 +108,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         mixer?.release()
         mixer = m
         transcriptions.clear()
-        setGuitarMode(if (j.guitar_split) GuitarMode.SPLIT else GuitarMode.ALL)
+        chooseGuitarMode(if (j.guitar_split) GuitarMode.SPLIT else GuitarMode.ALL)
         screen = Screen.Song(j.id)
     }
 
     // ------------------------------------------------------------ mixer
-    fun setGuitarMode(mode: GuitarMode) {
+    fun chooseGuitarMode(mode: GuitarMode) {
         val m = mixer ?: return
         val j = job ?: return
         guitarMode = if (j.guitar_split) mode else GuitarMode.ALL
@@ -140,8 +140,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         when (preset) {
             "backing" -> m.tracks.filter { it.name.startsWith("guitar") }.forEach { it.mute = true }
             "guitars" -> m.tracks.filter { it.name.startsWith("guitar") }.forEach { it.solo = true }
-            "no_lead" -> { setGuitarMode(GuitarMode.SPLIT); m.track("guitar_center")?.mute = true }
-            "no_left" -> { setGuitarMode(GuitarMode.SPLIT); m.track("guitar_left")?.mute = true }
+            "no_lead" -> { chooseGuitarMode(GuitarMode.SPLIT); m.track("guitar_center")?.mute = true }
+            "no_left" -> { chooseGuitarMode(GuitarMode.SPLIT); m.track("guitar_left")?.mute = true }
         }
         mixerTick++
     }
