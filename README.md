@@ -1,30 +1,45 @@
 # RiffLab — by Roany Romano
 
-App Android che, partendo da un MP3 (o da un link), **separa gli strumenti**, **divide le chitarre**
-(ritmica SX / solista al centro / ritmica DX), **trascrive spartito + TAB** dello strumento scelto,
-**stima gli effetti** usati sulla chitarra e **salva una base** con le sole tracce che vuoi.
+Due app Android con la stessa interfaccia, installabili anche insieme:
+
+| | **RiffLab** (standalone) | **RiffLab Server** |
+|---|---|---|
+| Dove gira la separazione | sul telefono (Demucs + Basic Pitch con ONNX Runtime) | sul tuo computer (server Python) |
+| Serve un server | no | sì, sulla stessa rete o via Tailscale |
+| Primo avvio | scarica una volta il modello (115 MB) | imposti l'indirizzo del server |
+| Tempo per un brano di 4 min | qualche minuto, app aperta | da meno di un minuto (GPU) a qualche minuto (CPU) |
+| Export | WAV | WAV e MP3 |
+
+Entrambe: separano gli strumenti, **dividono le chitarre** (ritmica SX / solista al centro / ritmica DX),
+**trascrivono spartito + TAB**, **stimano gli effetti** della chitarra e **salvano una base** con le tracce scelte.
 
 ```
- Telefono (Kotlin/Compose)                 Server (Python, PC di casa o cloud)
- ─────────────────────────                 ─────────────────────────────────────
- file MP3 / link / "Condividi"  ──upload──▶ ffmpeg → Demucs htdemucs_6s (6 stem)
-                                            → split chitarre per coerenza stereo
-                                            → tempo, tonalità, analisi effetti
- mixer multitraccia (mute/solo/   ◀─WAV──── stem PCM16
- volume, loop A-B), export WAV/MP3
- spartito + TAB (alphaTab offline) ◀─────── Basic Pitch → diteggiatura Viterbi → alphaTex/MIDI/TAB
- schede effetti + catena suggerita ◀─────── JSON
+ RiffLab standalone (tutto sul telefono)          RiffLab Server
+ ───────────────────────────────────────          ─────────────────────────────────────
+ MP3/link → MediaCodec/NewPipe → WAV 44.1k         telefono ──upload──▶ server Python
+ → Demucs htdemucs_6s (ONNX, STFT in Kotlin)       ffmpeg → Demucs → split → effetti
+ → split chitarre → tempo → effetti (Kotlin)       ◀── stem WAV, JSON, TAB
+ → Basic Pitch (ONNX) → TAB / alphaTex / MIDI
+                 mixer, loop A-B, spartito alphaTab, export: in comune
 ```
 
-La separazione gira sul server perché Demucs su telefono sarebbe lentissimo e consumerebbe la batteria;
-mixer, loop ed export girano sul telefono.
+Il codice di calcolo è nel modulo `android/core` (Kotlin puro), lo stesso algoritmo del server
+riscritto e verificato sugli stessi test (vedi sotto).
 
-## Scarica l'APK
+## Scarica le app
 
-Ogni commit su `main` compila l'app con GitHub Actions e pubblica `RiffLab.apk` nella
-[Release "latest"](../../releases/tag/latest). Sul telefono: scarica, apri, consenti "Installa app sconosciute".
+Ogni commit su `main` compila le due app con GitHub Actions e le pubblica nella
+[Release "latest"](../../releases/tag/latest): `RiffLab.apk` (standalone) e `RiffLab-Server.apk`.
+Sul telefono: scarica, apri, consenti "Installa app sconosciute". Gli APK sono per processori arm64
+(tutti i telefoni degli ultimi anni).
 
-## 1. Avvia il server
+Il modello Demucs convertito per il telefono è nella [Release "model-v1"](../../releases/tag/model-v1)
+(lo produce il workflow `model.yml` da `backend/tools/export_demucs_onnx.py`); l'app lo scarica e ne
+verifica il checksum SHA-256.
+
+## Server (solo per RiffLab Server)
+
+### 1. Avvia il server
 
 **Docker (consigliato, qualsiasi sistema)**
 ```bash
@@ -53,15 +68,16 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 Variabili utili: `RIFFLAB_DEVICE=cuda|cpu`, `RIFFLAB_SHIFTS=2` (qualità migliore, più lento),
 `RIFFLAB_API_KEY=...` (obbligatoria se esponi il server su internet), `RIFFLAB_ALLOW_URL=0` (disattiva i link).
 
-## 2. Compila l'app
+### 2. Compila le app
 
-Apri `android/` con Android Studio (Ladybug o più recente, JDK 17) → *Run*. Al primo avvio tocca l'ingranaggio
-e inserisci l'indirizzo del server, es. `http://192.168.1.20:8000` → *Prova*.
+Apri `android/` con Android Studio (Ladybug o più recente, JDK 17), scegli la variante `standaloneDebug` o
+`serverDebug` → *Run*. Nella versione Server, al primo avvio si apre la richiesta dell'indirizzo del server,
+es. `http://192.168.1.20:8000` → *Prova*.
 
-Da riga di comando: `cd android && ./gradlew assembleDebug` (APK in `app/build/outputs/apk/debug/`),
+Da riga di comando: `cd android && ./gradlew assembleStandaloneDebug assembleServerDebug`,
 oppure lascia fare a GitHub Actions (vedi sopra).
 
-## 3. Come si usa
+## Come si usa
 
 1. **Scegli un file** o incolla un link (oppure *Condividi → RiffLab* da YouTube o da un file manager).
 2. **Mixer**: volume, Mute, Solo per ogni stem; interruttore *Chitarre insieme / SX · Centro · DX*;
