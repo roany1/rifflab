@@ -1,0 +1,42 @@
+name: Modello Demucs ONNX
+
+# Converte htdemucs_6s in ONNX (STFT esclusa) e lo pubblica nella Release "model-v1",
+# da cui l'app standalone lo scarica al primo avvio.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["backend/tools/export_demucs_onnx.py", ".github/workflows/model.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Dipendenze
+        run: |
+          pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install demucs==4.0.1 onnx==1.17.0 onnxruntime==1.20.1 "numpy<2"
+      - name: Esporta e verifica
+        run: python backend/tools/export_demucs_onnx.py --out htdemucs_6s.onnx
+      - name: Checksum
+        run: sha256sum htdemucs_6s.onnx | tee htdemucs_6s.sha256
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: model-v1
+          name: Modello Demucs htdemucs_6s (ONNX)
+          prerelease: true
+          make_latest: false
+          files: |
+            htdemucs_6s.onnx
+            htdemucs_6s.json
+            htdemucs_6s.sha256
+          body: |
+            htdemucs_6s convertito in ONNX per RiffLab standalone (STFT/iSTFT eseguite dall'app).
+            Pesi originali: Demucs di Meta (licenza MIT). Verificato contro PyTorch nello stesso run.
