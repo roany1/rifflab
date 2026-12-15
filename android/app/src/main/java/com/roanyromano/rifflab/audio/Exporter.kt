@@ -1,5 +1,7 @@
 package com.roanyromano.rifflab.audio
 
+import com.roanyromano.rifflab.core.WavReader
+
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri

@@ -17,6 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,7 +53,7 @@ fun RiffLabApp(vm: AppViewModel) {
                     }
                 },
                 actions = {
-                    IconButton(onClick = { showSettings = true }) { Icon(Icons.Default.Settings, "Server") }
+                    IconButton(onClick = { showSettings = true }) { Icon(Icons.Default.Settings, "Impostazioni") }
                 },
             )
         },
@@ -61,7 +62,7 @@ fun RiffLabApp(vm: AppViewModel) {
         Box(Modifier.padding(pad).fillMaxSize()) {
             when (vm.screen) {
                 Screen.Home -> HomeScreen(vm)
-                is Screen.Processing -> ProcessingScreen(vm)
+                Screen.Processing -> ProcessingScreen(vm)
                 is Screen.Song -> SongScreen(vm)
             }
         }
@@ -75,7 +76,10 @@ fun RiffLabApp(vm: AppViewModel) {
             text = { Text(msg) },
         )
     }
-    if (showSettings) SettingsDialog(vm) { showSettings = false }
+    if (showSettings || vm.askServer) {
+        val close = { showSettings = false; vm.askServer = false }
+        if (vm.engine.needsServer) SettingsDialog(vm, close) else EngineInfoDialog(vm, close)
+    }
 }
 
 @Composable
@@ -136,6 +140,10 @@ private fun HomeScreen(vm: AppViewModel) {
 
 @Composable
 private fun ProcessingScreen(vm: AppViewModel) {
+    // durante l'elaborazione sul telefono lo schermo resta acceso: se l'app va in background
+    // Android può sospenderla
+    val view = LocalView.current
+    DisposableEffect(Unit) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
     Column(
         Modifier.fillMaxSize().padding(32.dp),
         verticalArrangement = Arrangement.Center,
@@ -149,9 +157,16 @@ private fun ProcessingScreen(vm: AppViewModel) {
         Spacer(Modifier.height(8.dp))
         Text("${(vm.progress * 100).toInt()}%", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(24.dp))
-        Text("La separazione dura da meno di un minuto (server con GPU) a qualche minuto (solo CPU). " +
-            "Puoi chiudere l'app: il brano resta tra i recenti.",
+        Text(
+            if (vm.engine.needsServer)
+                "La separazione dura da meno di un minuto (server con GPU) a qualche minuto (solo CPU). " +
+                    "Puoi chiudere l'app: il brano resta tra i recenti."
+            else
+                "Tutto avviene sul telefono: un brano di 4 minuti richiede qualche minuto. " +
+                    "Tieni l'app aperta; lo schermo resta acceso.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(16.dp))
+        OutlinedButton(onClick = vm::cancel) { Text("Annulla") }
     }
 }
 
@@ -166,7 +181,10 @@ private fun SettingsDialog(vm: AppViewModel, onClose: () -> Unit) {
         title = { Text("Server RiffLab") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(url, { url = it }, label = { Text("Indirizzo (es. http://192.168.1.20:8000)") },
+                Text("Questa versione usa un server (il tuo computer) per la separazione. " +
+                    "Avvialo e scrivi qui il suo indirizzo. Telefono e computer devono essere sulla stessa rete.",
+                    style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(url, { url = it }, label = { Text("Indirizzo, es. http://192.168.1.20:8000") },
                     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
                 OutlinedTextField(key, { key = it }, label = { Text("API key (se impostata)") }, singleLine = true)
                 test?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
@@ -176,8 +194,21 @@ private fun SettingsDialog(vm: AppViewModel, onClose: () -> Unit) {
         dismissButton = {
             TextButton(onClick = {
                 vm.saveServer(url, key)
-                scope.launch { test = if (vm.testServer()) "✓ Server raggiungibile" else "✗ Server non raggiungibile" }
+                test = "Provo…"
+                scope.launch { test = vm.engineStatus() }
             }) { Text("Prova") }
         },
+    )
+}
+
+@Composable
+private fun EngineInfoDialog(vm: AppViewModel, onClose: () -> Unit) {
+    var info by remember { mutableStateOf("…") }
+    LaunchedEffect(Unit) { info = vm.engineStatus() }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("RiffLab sul telefono") },
+        text = { Text(info, style = MaterialTheme.typography.bodyMedium) },
+        confirmButton = { TextButton(onClick = onClose) { Text("OK") } },
     )
 }

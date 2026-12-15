@@ -1,5 +1,5 @@
 name: APK Android
-# Compila RiffLab.apk e lo pubblica nella Release "latest".
+# Compila le due app (standalone e server) e le pubblica nella Release "latest".
 
 on:
   push:
@@ -29,14 +29,17 @@ jobs:
       - name: Compila APK
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
-          cp app/build/outputs/apk/debug/app-debug.apk ../RiffLab.apk
+          ./gradlew assembleServerDebug assembleStandaloneDebug --stacktrace
+          cp app/build/outputs/apk/server/debug/app-server-debug.apk ../RiffLab-Server.apk
+          cp app/build/outputs/apk/standalone/debug/app-standalone-debug.apk ../RiffLab.apk
 
       - name: Allega l'APK al run
         uses: actions/upload-artifact@v4
         with:
           name: RiffLab-apk
-          path: RiffLab.apk
+          path: |
+            RiffLab.apk
+            RiffLab-Server.apk
 
       - name: Pubblica nella Release "latest"
         uses: softprops/action-gh-release@v2
@@ -45,8 +48,12 @@ jobs:
           name: RiffLab (ultima build)
           prerelease: true
           make_latest: true
-          files: RiffLab.apk
+          files: |
+            RiffLab.apk
+            RiffLab-Server.apk
           body: |
-            APK compilato automaticamente dall'ultimo commit su main (${{ github.sha }}).
-            Build di debug, firmata con chiave di debug: si installa direttamente
-            (abilita "Installa app sconosciute" per il browser o il file manager).
+            APK compilati automaticamente dall'ultimo commit su main (${{ github.sha }}).
+            - RiffLab.apk: tutto sul telefono, nessun server (al primo brano scarica il modello da 115 MB)
+            - RiffLab-Server.apk: usa il server Python sul tuo computer
+            Si possono installare entrambe. Build di debug firmate con chiave di debug:
+            abilita "Installa app sconosciute" per il browser o il file manager.

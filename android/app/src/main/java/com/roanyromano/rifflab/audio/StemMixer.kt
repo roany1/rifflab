@@ -1,5 +1,7 @@
 package com.roanyromano.rifflab.audio
 
+import com.roanyromano.rifflab.core.WavReader
+
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack

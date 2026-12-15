@@ -13,25 +13,50 @@ android {
         applicationId = "com.roanyromano.rifflab"
         minSdk = 29          // MediaStore con RELATIVE_PATH, niente permessi di storage
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
+    }
+
+    // Due app installabili affiancate, stessa interfaccia:
+    //  - server:     separazione e analisi su un server (PC di casa o cloud)
+    //  - standalone: tutto sul telefono (Demucs + Basic Pitch con ONNX Runtime)
+    flavorDimensions += "engine"
+    productFlavors {
+        create("server") {
+            dimension = "engine"
+            applicationIdSuffix = ".server"
+            resValue("string", "app_name", "RiffLab Server")
+            buildConfigField("boolean", "STANDALONE", "false")
+        }
+        create("standalone") {
+            dimension = "engine"
+            applicationIdSuffix = ".standalone"
+            resValue("string", "app_name", "RiffLab")
+            buildConfigField("boolean", "STANDALONE", "true")
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = true
+            isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        isCoreLibraryDesugaringEnabled = true   // richiesto da NewPipeExtractor con minSdk < 33
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
+    packaging { resources.excludes += setOf("META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*") }
+    androidResources { noCompress += "onnx" }
 }
 
 dependencies {
+    implementation(project(":core"))
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.3")
+
     val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")
@@ -47,4 +72,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    // solo app standalone
+    "standaloneImplementation"("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
+    "standaloneImplementation"("com.github.teamnewpipe:NewPipeExtractor:v0.27.1")
 }

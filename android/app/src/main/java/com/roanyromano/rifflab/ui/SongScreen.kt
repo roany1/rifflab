@@ -162,7 +162,8 @@ private fun MixerTab(vm: AppViewModel) {
                 Button(onClick = { vm.exportLocal(false) }, enabled = vm.exportProgress == null) {
                     Icon(Icons.Default.Save, null); Spacer(Modifier.width(6.dp)); Text("WAV")
                 }
-                OutlinedButton(onClick = vm::exportServerMp3, enabled = vm.exportProgress == null) { Text("MP3") }
+                if (vm.engine.canExportMp3)
+                    OutlinedButton(onClick = vm::exportMp3, enabled = vm.exportProgress == null) { Text("MP3") }
                 if (m.loopStart != null && m.loopEnd != null)
                     OutlinedButton(onClick = { vm.exportLocal(true) }, enabled = vm.exportProgress == null) { Text("Solo loop") }
             }

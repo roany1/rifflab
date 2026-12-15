@@ -8,7 +8,7 @@ class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("rifflab", Context.MODE_PRIVATE)
 
     var serverUrl: String
-        get() = prefs.getString("server", "http://192.168.1.20:8000")!!
+        get() = prefs.getString("server", "")!!
         set(v) = prefs.edit().putString("server", v.trim().trimEnd('/')).apply()
 
     var apiKey: String
