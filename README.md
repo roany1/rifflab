@@ -91,7 +91,22 @@ oppure lascia fare a GitHub Actions (vedi sopra).
 
 ## Cosa è stato verificato e con quali limiti
 
-Verificato in questo ambiente (test in `backend/tests/`):
+**App standalone (Kotlin + ONNX Runtime)** — test in `android/core/devtest/` e
+`android/app/src/androidTestStandalone/`:
+
+| Parte | Verifica | Risultato |
+|---|---|---|
+| Conversione Demucs → ONNX | ONNX contro PyTorch, pesi veri (workflow `model.yml`) | stessa uscita (errore ~1e-4 sugli spettri) |
+| STFT/iSTFT in Kotlin | contro demucs (`_spec`/`_ispec`) | errore 4e-8 |
+| Separatore Kotlin (segmenti 7,8 s, overlap 25%) | contro `demucs.apply.apply_model` | errore 9e-5 (≈3 LSB del WAV a 16 bit) |
+| Post-elaborazione Basic Pitch | contro `basic_pitch.predict` sulle stesse uscite della rete | 51/51 note identiche |
+| Effetti in Kotlin | gli stessi 10 casi di test del server | stessi risultati del server |
+| Split chitarre in Kotlin | contro la versione Python | correlazione 0,999 |
+| Tempo | contro librosa | stessa stima |
+| TAB / alphaTex / MIDI | alphaTab 1.9 e pretty_midi | validi |
+| **Pipeline completa su emulatore Android** | MP3 → download modello → Demucs → split → effetti → TAB | OK: 12 s di audio in 26 s, picco ~160 MB Java + ~160 MB nativi |
+
+**Server Python** — test in `backend/tests/`:
 
 | Parte | Test | Risultato |
 |---|---|---|
@@ -101,27 +116,25 @@ Verificato in questo ambiente (test in `backend/tests/`):
 | Tremolo | 6 Hz | 6,01 Hz |
 | Gain | clean / crunch / high-gain | classificati correttamente |
 | Falsi positivi | suono secco, eco di un solista sopra la ritmica | nessuno |
-| Split chitarre | due take reali L/R + solista al centro | ~85% del solista al centro, ~82% di ogni ritmica nel suo lato, ricostruzione esatta |
-| Spartito | 6 corde, Drop D, 7 corde, basso, solo pentagramma | letti da alphaTab 1.9 senza errori, battute tutte complete; rendering controllato in Chrome |
-| API | upload → stem → split → effetti → trascrizione → MIDI → mix MP3 | end-to-end OK (Demucs e Basic Pitch simulati) |
+| Split chitarre | due take L/R + solista al centro | ~85% del solista al centro, ~82% di ogni ritmica nel suo lato |
+| API | upload → stem → split → effetti → trascrizione → MIDI → mix MP3 | OK (Demucs e Basic Pitch simulati) |
 
 Limiti onesti:
-- **Demucs e Basic Pitch non sono stati eseguiti qui** (torch non installabile in questo ambiente): i test
-  usano stem sintetici. Le chiamate sono state controllate sul codice sorgente di demucs 4.0.1 e basic-pitch 0.4.0.
-- **L'app Android non è stata compilata qui** (Maven Central non raggiungibile da questo ambiente): il codice è
-  stato rivisto a mano; al primo build in Android Studio potrebbe servire qualche ritocco minore.
-- **Le soglie degli effetti** sono tarate su chitarre sintetiche: vanno rifinite con brani veri di cui conosci la
-  catena (`python tests/test_effects.py` è la base per farlo).
-- **Phaser, flanger e wah non vengono stimati**: la misura sul centroide spettrale dava risultati sbagliati nei
-  test, quindi è stata tolta invece di mostrare numeri inventati. Il passo successivo è un classificatore addestrato
-  (es. dataset IDMT-SMT-Audio-Effects).
-- **Lo split SX/centro/DX** funziona quando le ritmiche sono aperte ai lati (caso tipico rock/metal); con una sola
-  chitarra mono al centro lo split non viene proposto. Le basse frequenze di due take molto simili restano in parte
-  al centro.
-- **La trascrizione** è automatica: ottima base, ma ritmi e diteggiature vanno controllati a orecchio.
-  Bending, slide e hammer-on non sono ancora scritti in TAB.
-- **Link YouTube**: i Termini di servizio di YouTube vietano di scaricare contenuti senza autorizzazione.
-  Usa la funzione solo per brani di cui hai i diritti; si può disattivare con `RIFFLAB_ALLOW_URL=0`.
+- **Non provato su un telefono vero**, solo su emulatore x86_64. Sui telefoni ARM i tempi saranno diversi:
+  l'emulatore impiegava ~3 s per segmento di 7,8 s.
+- **Test fatti con audio sintetico.** Con il modello vero, il basso sintetico viene separato molto bene
+  (SDR 18 dB); chitarra e batteria sintetiche finiscono in parte in "other", come prevedibile. La qualità
+  su brani reali va giudicata a orecchio.
+- **Link YouTube nell'app standalone** (NewPipeExtractor): non testato, perché scaricare da YouTube in CI
+  non è affidabile né opportuno. YouTube cambia spesso: se smette di funzionare va aggiornata la versione
+  di NewPipeExtractor. NewPipeExtractor è GPL-3.0: chi distribuisce l'APK standalone deve rispettarne la
+  licenza. I Termini di YouTube vietano di scaricare contenuti senza autorizzazione: va usato solo per brani
+  di cui hai i diritti.
+- **Soglie degli effetti** tarate su chitarre sintetiche: vanno rifinite con brani di catena nota.
+- **Phaser, flanger e wah non stimati**: la misura dava risultati sbagliati nei test.
+- **Trascrizione** automatica: ottima base, ma va controllata a orecchio; bending e slide non sono in TAB.
+- **Standalone**: export solo WAV (l'MP3 c'è solo nella versione Server); l'app va tenuta aperta durante
+  l'elaborazione.
 
 ## Struttura
 
@@ -132,12 +145,16 @@ backend/app/transcribe.py    Basic Pitch, tempo, tonalità, MIDI
 backend/app/tab.py           quantizzazione, diteggiatura (Viterbi), alphaTex, TAB ASCII
 backend/app/effects.py       stima effetti + catena suggerita
 backend/app/main.py          API REST (FastAPI)
-android/…/audio/             lettore WAV in streaming, mixer AudioTrack, export MediaStore
-android/…/ui/                Compose: home, elaborazione, mixer, spartito (alphaTab), effetti
+backend/tools/export_demucs_onnx.py   conversione Demucs → ONNX (STFT esclusa)
+android/core/                Kotlin puro: STFT Demucs, separatore, effetti, split, Basic Pitch, TAB, MIDI
+android/app/src/main/        UI Compose comune, mixer AudioTrack, export MediaStore, spartito alphaTab
+android/app/src/standalone/  motore locale: MediaCodec, ONNX Runtime, download modello, NewPipeExtractor
+android/app/src/server/      motore server: client REST
 ```
 
-Librerie di terze parti: Demucs (MIT), Basic Pitch (Apache-2.0), alphaTab (MPL-2.0, inclusa in
-`android/app/src/main/assets/alphatab`), font Bravura (SIL OFL), yt-dlp (Unlicense).
+Librerie di terze parti: Demucs (MIT), Basic Pitch (Apache-2.0, modello in `app/src/standalone/assets`),
+ONNX Runtime (MIT), NewPipeExtractor (GPL-3.0, solo standalone), alphaTab (MPL-2.0), font Bravura (SIL OFL),
+yt-dlp (Unlicense, solo server).
 
 Prossimi passi possibili: rallentare senza cambiare intonazione (time-stretch) nel mixer, bending/slide nella TAB,
 classificatore per phaser/flanger/wah, export Guitar Pro.
