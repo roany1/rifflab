@@ -60,6 +60,9 @@ class ModelManager(context: Context) {
 private fun sessionOptions() = OrtSession.SessionOptions().apply {
     setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
     setIntraOpNumThreads(Runtime.getRuntime().availableProcessors().coerceIn(1, 4))
+    // meno memoria di picco: niente arena che cresce tra un segmento e l'altro
+    setCPUArenaAllocator(false)
+    setMemoryPatternOptimization(false)
 }
 
 /** Parte neurale di HTDemucs (STFT esclusa) eseguita con ONNX Runtime. */

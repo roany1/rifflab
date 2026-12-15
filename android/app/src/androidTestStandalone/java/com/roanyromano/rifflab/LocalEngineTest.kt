@@ -31,10 +31,16 @@ class LocalEngineTest {
         inst.context.assets.open("test_riff.mp3").use { i -> mp3.outputStream().use { i.copyTo(it) } }
 
         val engine = LocalEngine(ctx)
-        var lastStage = ""
+        var lastStage = ""; var lastPct = -1
         val t0 = System.currentTimeMillis()
         val job = engine.process(Source.FileUri(Uri.fromFile(mp3))) { stage, p ->
-            if (stage != lastStage) { log("stage %.0f%% %s (%d s)".format(p * 100, stage, (System.currentTimeMillis() - t0) / 1000)); lastStage = stage }
+            val pct = (p * 100).toInt()
+            if (stage != lastStage || pct / 5 != lastPct / 5) {
+                val rt = Runtime.getRuntime()
+                log("stage %d%% %s (%d s) heap=%d MB nativo=%d MB".format(pct, stage, (System.currentTimeMillis() - t0) / 1000,
+                    (rt.totalMemory() - rt.freeMemory()) shr 20, android.os.Debug.getNativeHeapAllocatedSize() shr 20))
+                lastStage = stage; lastPct = pct
+            }
         }
         log("elaborazione completata in ${(System.currentTimeMillis() - t0) / 1000} s")
         log("tempo=${job.tempo} key=${job.key} split=${job.guitar_split} durata=${job.duration_s}")

@@ -40,9 +40,13 @@ jobs:
           working-directory: android
           script: |
             chmod +x gradlew
-            ./gradlew connectedStandaloneDebugAndroidTest -Pabis=x86_64 --stacktrace || (adb logcat -d -s RiffLabTest:I TestRunner:E AndroidRuntime:E > ../logcat.txt; exit 1)
+            ./gradlew connectedStandaloneDebugAndroidTest -Pabis=x86_64 --stacktrace || (adb logcat -d > ../logcat_full.txt; exit 1)
             adb logcat -d -s RiffLabTest:I > ../logcat.txt
       - name: Risultati
         if: always()
         working-directory: .
-        run: cat logcat.txt || true
+        run: |
+          cat logcat.txt || true
+          if [ -f logcat_full.txt ]; then
+            grep -E "RiffLabTest|DEBUG|libc|lowmemorykiller|lmkd|AndroidRuntime|onnx|Fatal|signal|backtrace|#[0-9]+ pc" logcat_full.txt | tail -150
+          fi
