@@ -15,6 +15,10 @@ android {
         targetSdk = 35
         versionCode = 2
         versionName = "2.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // ONNX Runtime pesa ~20 MB per architettura: di default solo arm64 (telefoni recenti).
+        // Per l'emulatore dei test: ./gradlew ... -Pabis=x86_64
+        ndk { abiFilters += (project.findProperty("abis") as String? ?: "arm64-v8a").split(",") }
     }
 
     // Due app installabili affiancate, stessa interfaccia:
@@ -76,4 +80,9 @@ dependencies {
     // solo app standalone
     "standaloneImplementation"("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
     "standaloneImplementation"("com.github.teamnewpipe:NewPipeExtractor:v0.27.1")
+
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("junit:junit:4.13.2")
+    androidTestImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
 }
