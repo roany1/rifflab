@@ -10,7 +10,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven("https://jitpack.io")   // NewPipeExtractor (solo app standalone)
     }
 }
 rootProject.name = "RiffLab"
-include(":app")
+include(":app", ":core")
