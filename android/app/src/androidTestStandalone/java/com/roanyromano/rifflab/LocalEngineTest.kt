@@ -24,7 +24,7 @@ class LocalEngineTest {
     private fun log(msg: String) = Log.i("RiffLabTest", msg)
 
     @Test
-    fun fullPipeline() = runBlocking {
+    fun fullPipeline(): Unit = runBlocking {
         val inst = InstrumentationRegistry.getInstrumentation()
         val ctx = inst.targetContext
         val mp3 = File(ctx.cacheDir, "test_riff.mp3")
@@ -68,5 +68,6 @@ class LocalEngineTest {
         val again = engine.open(job.id) { _, _ -> }
         assertEquals(job.stems.size, again.stems.size)
         log("OK")
+        Unit
     }
 }
